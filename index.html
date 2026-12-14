@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>பணியாளர் செயலி - Work & Expense App</title>
+  <style>
+    :root {
+      --primary: #1565c0;
+      --primary-dark: #0d47a1;
+      --accent: #00897b;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Tamil", sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    .welcome-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 999; }
+    .welcome-overlay.hidden { display: none; }
+    .welcome-box { background: var(--card); width: 100%; max-width: 420px; border-radius: 20px; padding: 24px; text-align: center; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25); }
+    .welcome-badge { display: inline-block; background: #e0f2fe; color: var(--primary); font-weight: 700; font-size: 13px; padding: 6px 14px; border-radius: 999px; margin-bottom: 14px; }
+    .welcome-box h2 { font-size: 22px; margin-bottom: 10px; color: var(--primary-dark); }
+    .welcome-box p { font-size: 14px; color: var(--muted); line-height: 1.5; margin-bottom: 20px; }
+    .btn { border: none; border-radius: 12px; padding: 12px 16px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 8px 12px; font-size: 12px; border-radius: 9px; }
+    .topbar { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: #fff; padding: 16px 18px; position: sticky; top: 0; z-index: 50; }
+    .topbar-top { display: flex; justify-content: space-between; align-items: center; }
+    .topbar h1 { font-size: 18px; font-weight: 700; }
+    .topbar small { opacity: 0.88; font-size: 12px; }
+    .container { max-width: 680px; margin: 0 auto; padding: 16px; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .stat-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-val { font-size: 19px; font-weight: 800; margin-top: 4px; color: var(--primary-dark); }
+    .quick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .quick-btn { background: #f1f5f9; border: 1px solid var(--border); border-radius: 12px; padding: 12px 8px; text-align: center; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .form-group { margin-bottom: 10px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #fff; color: var(--text); }
+    .task-item, .expense-item { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #fff; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #dbeafe; color: #1e40af; }
+    .progress-wrap { background: #e2e8f0; height: 8px; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .progress-bar { height: 100%; background: var(--accent); }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .profile-header { display: flex; align-items: center; gap: 14px; }
+    .avatar { width: 62px; height: 62px; border-radius: 50%; background: #dbeafe; color: var(--primary-dark); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; overflow: hidden; flex-shrink: 0; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); z-index: 60; }
+    .nav-btn { background: none; border: none; padding: 9px 4px; font-size: 11px; font-weight: 600; color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .nav-btn.active { color: var(--primary); font-weight: 700; }
+    @media print { .bottom-nav, .welcome-overlay, .no-print { display: none !important; } body { padding-bottom: 0; background: #fff; } }
+  </style>
+</head>
+<body>
+
+  <div id="welcomePopup" class="welcome-overlay">
+    <div class="welcome-box">
+      <div class="welcome-badge">பணியாளர் செயலி</div>
+      <h2>வரவேற்கிறோம்! (Welcome)</h2>
+      <p>உங்கள் தினசரி வேலை விவரம், வருகைப்பதிவு, கணக்கு மற்றும் செலவுகளை எளிதாக நிர்வகிக்கலாம்.</p>
+      <button class="btn btn-primary" onclick="closeWelcome()">தொடங்குக (Get Started)</button>
+    </div>
+  </div>
+
+  <div class="topbar">
+    <div class="topbar-top">
+      <div>
+        <h1 id="headerTitle">முகப்புப் பக்கம்</h1>
+        <small id="headerDate"></small>
+      </div>
+      <button class="btn btn-outline btn-sm no-print" onclick="openWelcome()">Welcome</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <section id="home" class="screen active">
+      <div class="card">
+        <div class="card-title">
+          <span>வணக்கம், <span id="homeUserName">பணியாளர்</span>!</span>
+          <span class="badge" id="homeShiftBadge">Day Shift</span>
+        </div>
+        <p style="font-size:13px; color:var(--muted); margin-bottom:12px;" id="homeAnnouncement"></p>
+        <div class="grid-2">
+          <div class="stat-box">
+            <div class="stat-label">இன்றைய வருகை நிலை</div>
+            <div class="stat-val" id="homeAttStatus">No Log</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">இந்த மாத செலவு</div>
+            <div class="stat-val" id="homeExpenseTotal">₹0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">விரைவான செயல்பாடுகள்</div>
+        <div class="quick-grid">
+          <button class="quick-btn" onclick="switchScreen('work')">📋<br/>பணி விவரம்</button>
+          <button class="quick-btn" onclick="switchScreen('attendance')">🕒<br/>வருகை பதிவு</button>
+          <button class="quick-btn" onclick="switchScreen('expense')">💰<br/>செலவு கணக்கு</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">அறிவிப்பை மாற்ற</div>
+        <div class="form-group">
+          <input type="text" id="announcementInput" placeholder="புதிய அறிவிப்பை உள்ளிடவும்..." />
+        </div>
+        <button class="btn btn-accent btn-sm" onclick="saveAnnouncement()">அறிவிப்பை சேமி</button>
+      </div>
+    </section>
+
+    <section id="work" class="screen">
+      <div class="card">
+        <div class="card-title">புதிய பணி சேர்க்க</div>
+        <div class="form-group">
+          <label>பணியின் தலைப்பு</label>
+          <input type="text" id="taskTitle" placeholder="எ.கா: Line marking / Site work" />
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>நிலை</label>
+            <select id="taskStatus">
+              <option value="To-Do">To-Do</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>முன்னேற்றம் (%)</label>
+            <input type="number" id="taskProgress" min="0" max="100" value="25" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>காலக்கெடு தேதி</label>
+          <input type="date" id="taskDeadline" />
+        </div>
+        <button class="btn btn-primary" onclick="addTask()">பணியை சேமி</button>
+      </div>
+      <div class="card">
+        <div class="card-title">பணி பட்டியல்</div>
+        <div id="taskList"></div>
+      </div>
+    </section>
+
+    <section id="attendance" class="screen">
+      <div class="card">
+        <div class="card-title">வருகைப் பதிவு</div>
+        <div class="grid-2" style="margin-bottom:12px;">
+          <button class="btn btn-accent" onclick="clockIn()">Clock In</button>
+          <button class="btn btn-outline" onclick="clockOut()">Clock Out</button>
+        </div>
+        <div class="grid-2">
+          <div class="stat-box">
+            <div class="stat-label">மொத்த பதிவுகள்</div>
+            <div class="stat-val" id="attCount">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">கடைசி செயல்</div>
+            <div class="stat-val" style="font-size:14px;" id="attLastAction">-</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">வருகை வரலாறு</div>
+        <div id="attLogs"></div>
+      </div>
+    </section>
+
+    <section id="account" class="screen">
+      <div class="card">
+        <div class="profile-header" style="margin-bottom:14px;">
+          <div class="avatar" id="profileAvatar">ப</div>
+          <div>
+            <h3 id="displayName">பணியாளர்</h3>
+            <p style="font-size:13px; color:var(--muted);" id="displayRole">Supervisor</p>
+            <p style="font-size:12px; color:var(--muted);" id="displayDept">Operations</p>
+          </div>
+        </div>
+        <div class="form-group"><label>பெயர்</label><input type="text" id="accName" /></div>
+        <div class="form-group"><label>பதவி</label><input type="text" id="accRole" /></div>
+        <div class="form-group"><label>துறை</label><input type="text" id="accDept" /></div>
+        <div class="form-group"><label>சுயவிவரப் படம்</label><input type="file" id="accPhoto" accept="image/*" onchange="handlePhotoUpload(event)" /></div>
+        <div class="row-between" style="margin-top:12px;">
+          <button class="btn btn-primary" style="flex:1;" onclick="saveAccount()">சுயவிவரத்தை சேமி</button>
+          <button class="btn btn-outline no-print" onclick="window.print()">PDF / Print</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="expense" class="screen">
+      <div class="card">
+        <div class="card-title">செலவு கண்காணிப்பு</div>
+        <div class="form-group"><label>செலவு விவரம்</label><input type="text" id="expTitle" placeholder="Fuel, Food, Material" /></div>
+        <div class="grid-2">
+          <div class="form-group"><label>தொகை (₹)</label><input type="number" id="expAmount" min="0" placeholder="0" /></div>
+          <div class="form-group">
+            <label>வகை</label>
+            <select id="expCategory">
+              <option value="Travel">Travel</option>
+              <option value="Food">Food</option>
+              <option value="Equipment">Equipment</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group"><label>ரசீது படம்</label><input type="file" id="expReceipt" accept="image/*" /></div>
+        <button class="btn btn-primary" onclick="addExpense()">செலவை சேமி</button>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>மொத்த செலவு</span>
+          <span style="color:var(--primary-dark); font-size:18px;" id="expGrandTotal">₹0</span>
+        </div>
+        <div id="expenseList"></div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav no-print">
+    <button class="nav-btn active" data-target="home" onclick="switchScreen('home')">🏠<span>Home</span></button>
+    <button class="nav-btn" data-target="work" onclick="switchScreen('work')">📋<span>Work</span></button>
+    <button class="nav-btn" data-target="attendance" onclick="switchScreen('attendance')">🕒<span>Attend</span></button>
+    <button class="nav-btn" data-target="account" onclick="switchScreen('account')">👤<span>Account</span></button>
+    <button class="nav-btn" data-target="expense" onclick="switchScreen('expense')">💰<span>Expense</span></button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "worker_app_data_v1";
+    const defaultState = {
+      profile: { name: "பணியாளர்", role: "Supervisor", dept: "Operations", shift: "Day Shift", photo: "" },
+      announcement: "இன்றைய பணி விவரம் மற்றும் செலவு ரசீதுகளை சரியான நேரத்தில் பதிவு செய்யவும்.",
+      tasks: [],
+      attendance: [],
+      expenses: []
+    };
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState, ...JSON.parse(raw), profile: { ...defaultState.profile, ...(JSON.parse(raw).profile || {}) } } : JSON.parse(JSON.stringify(defaultState));
+      } catch (e) {
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function openWelcome() { document.getElementById("welcomePopup").classList.remove("hidden"); }
+    function closeWelcome() { document.getElementById("welcomePopup").classList.add("hidden"); }
+
+    const screenTitles = {
+      home: "முகப்புப் பக்கம் (Home)",
+      work: "பணி முன்னோட்டம் (Work)",
+      attendance: "வருகைப் பதிவு (Attendance)",
+      account: "கணக்கு (Account)",
+      expense: "செலவு கண்காணிப்பு (Expense)"
+    };
+
+    function switchScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.target === id));
+      document.getElementById("headerTitle").textContent = screenTitles[id] || "செயலி";
+    }
+
+    function saveAnnouncement() {
+      const val = document.getElementById("announcementInput").value.trim();
+      if (!val) return;
+      state.announcement = val;
+      document.getElementById("announcementInput").value = "";
+      saveState();
+    }
+
+    function addTask() {
+      const title = document.getElementById("taskTitle").value.trim();
+      const status = document.getElementById("taskStatus").value;
+      const progress = Math.min(100, Math.max(0, Number(document.getElementById("taskProgress").value) || 0));
+      const deadline = document.getElementById("taskDeadline").value || "-";
+      if (!title) return;
+      state.tasks.unshift({ id: Date.now(), title, status, progress, deadline });
+      document.getElementById("taskTitle").value = "";
+      saveState();
+    }
+
+    function deleteTask(id) { state.tasks = state.tasks.filter(t => t.id !== id); saveState(); }
+    function clockIn() { state.attendance.unshift({ type: "Clock In", time: new Date().toLocaleString("ta-IN") }); saveState(); }
+    function clockOut() { state.attendance.unshift({ type: "Clock Out", time: new Date().toLocaleString("ta-IN") }); saveState(); }
+
+    function handlePhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { state.profile.photo = reader.result; saveState(); };
+      reader.readAsDataURL(file);
+    }
+
+    function saveAccount() {
+      const name = document.getElementById("accName").value.trim();
+      const role = document.getElementById("accRole").value.trim();
+      const dept = document.getElementById("accDept").value.trim();
+      if (name) state.profile.name = name;
+      if (role) state.profile.role = role;
+      if (dept) state.profile.dept = dept;
+      saveState();
+    }
+
+    function addExpense() {
+      const title = document.getElementById("expTitle").value.trim();
+      const amount = Number(document.getElementById("expAmount").value) || 0;
+      const category = document.getElementById("expCategory").value;
+      const file = document.getElementById("expReceipt").files[0];
+      if (!title || amount <= 0) return;
+
+      const finishAdd = (receiptData = "") => {
+        state.expenses.unshift({ id: Date.now(), title, amount, category, receipt: receiptData, date: new Date().toLocaleDateString("ta-IN") });
+        document.getElementById("expTitle").value = "";
+        document.getElementById("expAmount").value = "";
+        document.getElementById("expReceipt").value = "";
+        saveState();
+      };
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = () => finishAdd(reader.result);
+        reader.readAsDataURL(file);
+      } else {
+        finishAdd("");
+      }
+    }
+
+    function deleteExpense(id) { state.expenses = state.expenses.filter(x => x.id !== id); saveState(); }
+
+    function renderAll() {
+      document.getElementById("headerDate").textContent = new Date().toLocaleDateString("ta-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+      document.getElementById("homeUserName").textContent = state.profile.name;
+      document.getElementById("homeShiftBadge").textContent = state.profile.shift;
+      document.getElementById("homeAnnouncement").textContent = state.announcement;
+
+      const lastAtt = state.attendance[0];
+      document.getElementById("homeAttStatus").textContent = lastAtt ? lastAtt.type : "No Log";
+
+      const totalExp = state.expenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      document.getElementById("homeExpenseTotal").textContent = "₹" + totalExp.toLocaleString("en-IN");
+      document.getElementById("expGrandTotal").textContent = "₹" + totalExp.toLocaleString("en-IN");
+
+      const taskList = document.getElementById("taskList");
+      taskList.innerHTML = !state.tasks.length ? `<p style="font-size:13px; color:var(--muted);">பணிகள் எதுவும் இல்லை.</p>` :
+        state.tasks.map(t => `
+          <div class="task-item">
+            <div class="row-between"><strong>${t.title}</strong><span class="badge">${t.status}</span></div>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px;">காலக்கெடு: ${t.deadline} • ${t.progress}%</div>
+            <div class="progress-wrap"><div class="progress-bar" style="width:${t.progress}%"></div></div>
+            <div style="margin-top:8px; text-align:right;"><button class="btn btn-outline btn-sm" onclick="deleteTask(${t.id})">நீக்கு</button></div>
+          </div>
+        `).join("");
+
+      document.getElementById("attCount").textContent = state.attendance.length;
+      document.getElementById("attLastAction").textContent = lastAtt ? lastAtt.type : "-";
+      const attLogs = document.getElementById("attLogs");
+      attLogs.innerHTML = !state.attendance.length ? `<p style="font-size:13px; color:var(--muted);">இன்னும் வருகை பதிவு செய்யப்படவில்லை.</p>` :
+        state.attendance.map(a => `<div class="expense-item row-between"><strong>${a.type}</strong><span style="font-size:12px; color:var(--muted);">${a.time}</span></div>`).join("");
+
+      document.getElementById("displayName").textContent = state.profile.name;
+      document.getElementById("displayRole").textContent = state.profile.role;
+      document.getElementById("displayDept").textContent = state.profile.dept;
+      document.getElementById("accName").value = state.profile.name;
+      document.getElementById("accRole").value = state.profile.role;
+      document.getElementById("accDept").value = state.profile.dept;
+
+      const avatarEl = document.getElementById("profileAvatar");
+      avatarEl.innerHTML = state.profile.photo ? `<img src="${state.profile.photo}" alt="Profile" />` : (state.profile.name || "ப").charAt(0);
+
+      const expList = document.getElementById("expenseList");
+      expList.innerHTML = !state.expenses.length ? `<p style="font-size:13px; color:var(--muted);">செலவு விவரங்கள் எதுவும் இல்லை.</p>` :
+        state.expenses.map(e => `
+          <div class="expense-item">
+            <div class="row-between">
+              <div><strong>${e.title}</strong> <span class="badge">${e.category}</span><div style="font-size:12px; color:var(--muted);">${e.date}</div></div>
+              <div style="text-align:right;"><strong style="font-size:15px;">₹${Number(e.amount).toLocaleString("en-IN")}</strong><br/><button class="btn btn-outline btn-sm" style="margin-top:4px;" onclick="deleteExpense(${e.id})">நீக்கு</button></div>
+            </div>
+            ${e.receipt ? `<img src="${e.receipt}" alt="Receipt" style="margin-top:8px; max-height:110px; border-radius:8px;" />` : ""}
+          </div>
+        `).join("");
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
